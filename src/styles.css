@@ -266,6 +266,20 @@
   line-height: 1.45;
 }
 
+.sky-facts {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.sky-facts li + li {
+  margin-top: 2px;
+}
+
 .stack {
   display: flex;
   flex-direction: column;

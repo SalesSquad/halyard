@@ -4,14 +4,6 @@ import { EMPTY_HUD, Game, type Hud } from "@/game/engine";
 import { askQuartermaster, type QuartermasterAsk } from "@/game/quartermaster";
 import type { ScoreRow } from "@/game/scores";
 
-function sourceHost(url: string) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return "source";
-  }
-}
-
 function fmt(n: number) {
   return n.toLocaleString("en-US");
 }
@@ -40,7 +32,11 @@ export function HalyardGame() {
   const [showRecords, setShowRecords] = useState(false);
   const [stick, setStick] = useState({ x: 0, y: 0 });
   const [firing, setFiring] = useState(false);
-  const [qm, setQm] = useState<{ kind: "brief" | "log" | "sky"; line: string; source: string | null } | null>(null);
+  const [qm, setQm] = useState<{
+    kind: "brief" | "log" | "sky";
+    line: string;
+    lines: string[];
+  } | null>(null);
   const [qmBusy, setQmBusy] = useState(false);
   const [qmError, setQmError] = useState<string | null>(null);
   const origin = useRef<{ x: number; y: number } | null>(null);
@@ -65,7 +61,7 @@ export function HalyardGame() {
         setQmError(reply.error);
         return;
       }
-      setQm({ kind: ask.kind, line: reply.line, source: reply.source });
+      setQm({ kind: ask.kind, line: reply.line, lines: reply.lines });
       stopVoice();
       if (reply.audio && !mutedRef.current) {
         const audio = new Audio(`data:audio/mpeg;base64,${reply.audio}`);
@@ -199,13 +195,17 @@ export function HalyardGame() {
             <section className="panel" aria-labelledby="title">
               <h1 id="title">Halyard</h1>
               <p className="lede">Fly the lane. Outlast the waves.</p>
-              {qm?.kind === "sky" && <p className="sky">{qm.line}</p>}
-              {qm?.kind === "sky" && qm.source && (
-                <p className="best">
-                  <a href={qm.source} target="_blank" rel="noreferrer">
-                    {sourceHost(qm.source)}
-                  </a>
-                </p>
+              {qm?.kind === "sky" && (
+                <>
+                  <p className="sky">{qm.line}</p>
+                  {qm.lines.length > 0 && (
+                    <ul className="sky-facts">
+                      {qm.lines.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  )}
+                </>
               )}
               {qmError && <p className="best">{qmError}</p>}
               {showRecords ? (
@@ -241,7 +241,7 @@ export function HalyardGame() {
                     <li className="fine-only">Hold the pointer to glide toward it.</li>
                     <li>Stick and fire on touch. Spread, shield, and speed drop from wrecks.</li>
                     <li>Esc pauses. The quartermaster speaks when you launch.</li>
-                    <li>Scan the sky and Grok checks what is actually up there.</li>
+                    <li>Scan the sky reads the station, the field, and the next launch.</li>
                   </ul>
                   {hud.best > 0 && <p className="best">Best {fmt(hud.best)}</p>}
                   <p className="best">Kept on this device.</p>
