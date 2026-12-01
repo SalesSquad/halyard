@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {setTimeout as delay} from "node:timers/promises";
+import {chromium} from "playwright";
+const chrome = process.env.HALYARD_CHROME;
+const children=[];
+let browser;
+async function serve(port){
+  const origin=`http://127.0.0.1:${port}`;
+  const child=spawn("npm",["run","dev","--","--host","127.0.0.1","--port",String(port),"--strictPort"],{
+    cwd:new URL("../",import.meta.url),
+    env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:process.env.TMPDIR},
+    detached:true,stdio:["ignore","ignore","inherit"]
+  });
+  children.push(child);
+  for(let i=0;i<200;i++){
+    if(child.exitCode!==null) throw Error("Halyard exited: "+child.exitCode);
+    try{if((await fetch(origin)).ok)return origin}catch{}
+    await delay(50);
+  }
+  throw Error("Halyard did not start");
+}
+try {
+  const origin=await serve(Number(process.env.HALYARD_SMOKE_PORT ?? 48201));
+  browser=await chromium.launch({executablePath:chrome,args:["--no-sandbox","--enable-unsafe-swiftshader"]});
+  const ctx=await browser.newContext({viewport:{width:393,height:852},acceptDownloads:true});
+  const unexpected=[];
+  let posts=0;
+  let release;
+  let postSeen;
+  const posted=new Promise(resolve=>{postSeen=resolve});
+  const response=new Promise(resolve=>{release=resolve});
+  await ctx.route("**/*",async route=>{
+    const url=new URL(route.request().url());
+    if(["blob:","data:"].includes(url.protocol)) return route.continue();
+    if(origin!==url.origin){
+      const platformAsset = url.href==="https://grok.com/grok-app-builder/extensions.js" ||
+        (url.origin==="https://fonts.googleapis.com" && url.pathname==="/css2");
+      if(!platformAsset)unexpected.push(url.href);
+      return route.abort();
+    }
+    if(route.request().method()==="POST"){
+      posts++;
+      postSeen();
+      await response;
+      return route.fulfill({status:503,body:"Synthetic unavailable"});
+    }
+    await route.continue();
+  });
+  const page=await ctx.newPage();
+  const errors=[];
+  page.on("pageerror",error=>errors.push(String(error)));
+  page.setDefaultTimeout(10000);
+    await page.goto(origin);
+    await page.getByRole("button",{name:"Start",exact:true}).click();
+    await page.getByRole("button",{name:"Pause",exact:true}).waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("heading",{name:"Paused",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Restart",exact:true}).click();
+    await page.getByRole("button",{name:"Pause",exact:true}).waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("heading",{name:"Paused",exact:true}).waitFor();
+    assert.equal(posts,0);
+    await page.reload();
+    await page.getByRole("button",{name:"Hear the briefing",exact:true}).click();
+    await Promise.race([posted,delay(8000).then(()=>{throw Error("No opt-in briefing POST observed");})]);
+    await page.getByRole("button",{name:"Start",exact:true}).click();
+    release();
+    await page.getByRole("button",{name:"Pause",exact:true}).waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("heading",{name:"Paused",exact:true}).waitFor();
+    assert.equal(posts,1);
+    assert.equal(await page.getByText("The quartermaster is quiet.",{exact:true}).count(),0);
+    console.log("PASS Halyard: start/restart/pause without POST; one explicit briefing then launch ignores late failure");
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(unexpected,[]);
+} finally{
+  await browser?.close();
+  for(const child of children){try{process.kill(-child.pid,"SIGTERM")}catch{}}
+}

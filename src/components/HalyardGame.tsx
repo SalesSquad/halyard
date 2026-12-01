@@ -27,6 +27,7 @@ function Board({ rows }: { rows: ScoreRow[] }) {
 export function HalyardGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<Game | null>(null);
+  const [ready, setReady] = useState(false);
   const [hud, setHud] = useState<Hud>(EMPTY_HUD);
   const [name, setName] = useState("");
   const [showRecords, setShowRecords] = useState(false);
@@ -78,11 +79,12 @@ export function HalyardGame() {
 
   function launch(mode: "start" | "restart") {
     stopVoice();
+    askToken.current += 1;
     setQm(null);
     setQmError(null);
+    setQmBusy(false);
     if (mode === "restart") gameRef.current?.restart();
     else gameRef.current?.start();
-    void speak({ kind: "brief" });
   }
 
   function toTitle() {
@@ -99,6 +101,7 @@ export function HalyardGame() {
     if (!canvas) return;
     const game = new Game(canvas, setHud);
     gameRef.current = game;
+    setReady(true);
     return () => {
       askToken.current += 1;
       voice.current?.pause();
@@ -183,18 +186,13 @@ export function HalyardGame() {
         )}
 
         {playing && hud.banner && <p className="banner">{hud.banner}</p>}
-        {playing && (qmBusy || qm?.kind === "brief" || qmError) && (
-          <p className="qm" aria-live="polite">
-            <span>Quartermaster</span>
-            {qm?.kind === "brief" ? qm.line : (qmError ?? "Opening the lane.")}
-          </p>
-        )}
-
         {hud.phase === "title" && (
           <div className="center-wrap">
             <section className="panel" aria-labelledby="title">
               <h1 id="title">Halyard</h1>
               <p className="lede">Fly the lane. Outlast the waves.</p>
+              {qmBusy && <p className="best" role="status">Contacting the quartermaster…</p>}
+              {qm?.kind === "brief" && <p className="sky" aria-live="polite">{qm.line}</p>}
               {qm?.kind === "sky" && (
                 <>
                   <p className="sky">{qm.line}</p>
@@ -221,7 +219,7 @@ export function HalyardGame() {
               ) : (
                 <>
                   <div className="stack">
-                    <button type="button" className="btn btn-primary" onClick={() => launch("start")}>
+                    <button type="button" className="btn btn-primary" disabled={!ready} onClick={() => launch("start")}>
                       Start
                     </button>
                     <button type="button" className="btn btn-ghost" onClick={() => setShowRecords(true)}>
@@ -230,17 +228,25 @@ export function HalyardGame() {
                     <button
                       type="button"
                       className="btn btn-ghost"
-                      disabled={qmBusy}
+                      disabled={!ready || qmBusy}
+                      onClick={() => void speak({ kind: "brief" })}
+                    >
+                      Hear the briefing
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      disabled={!ready || qmBusy}
                       onClick={() => void speak({ kind: "sky" })}
                     >
-                      {qmBusy ? "Scanning" : "Scan the sky"}
+                      Scan the sky
                     </button>
                   </div>
                   <ul className="help">
                     <li className="fine-only">WASD or arrows fly. The pointer aims. Space or click fires.</li>
                     <li className="fine-only">Hold the pointer to glide toward it.</li>
                     <li>Stick and fire on touch. Spread, shield, and speed drop from wrecks.</li>
-                    <li>Esc pauses. The quartermaster speaks when you launch.</li>
+                    <li>Esc pauses. Flight and records work offline; briefing and sky scan are optional.</li>
                     <li>Scan the sky reads the station, the field, and the next launch.</li>
                   </ul>
                   {hud.best > 0 && <p className="best">Best {fmt(hud.best)}</p>}
@@ -323,7 +329,7 @@ export function HalyardGame() {
                 <button
                   type="button"
                   className="btn btn-ghost"
-                  disabled={qmBusy}
+                  disabled={!ready || qmBusy}
                   onClick={() => void speak({ kind: "log", score: hud.score, wave: hud.wave })}
                 >
                   {qmBusy ? "Listening" : "Hear the log"}
