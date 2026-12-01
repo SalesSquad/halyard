@@ -4,6 +4,14 @@ import { EMPTY_HUD, Game, type Hud } from "@/game/engine";
 import { askQuartermaster, type QuartermasterAsk } from "@/game/quartermaster";
 import type { ScoreRow } from "@/game/scores";
 
+function sourceHost(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "source";
+  }
+}
+
 function fmt(n: number) {
   return n.toLocaleString("en-US");
 }
@@ -32,7 +40,7 @@ export function HalyardGame() {
   const [showRecords, setShowRecords] = useState(false);
   const [stick, setStick] = useState({ x: 0, y: 0 });
   const [firing, setFiring] = useState(false);
-  const [qm, setQm] = useState<{ kind: "brief" | "log"; line: string } | null>(null);
+  const [qm, setQm] = useState<{ kind: "brief" | "log" | "sky"; line: string; source: string | null } | null>(null);
   const [qmBusy, setQmBusy] = useState(false);
   const [qmError, setQmError] = useState<string | null>(null);
   const origin = useRef<{ x: number; y: number } | null>(null);
@@ -57,7 +65,7 @@ export function HalyardGame() {
         setQmError(reply.error);
         return;
       }
-      setQm({ kind: ask.kind, line: reply.line });
+      setQm({ kind: ask.kind, line: reply.line, source: reply.source });
       stopVoice();
       if (reply.audio && !mutedRef.current) {
         const audio = new Audio(`data:audio/mpeg;base64,${reply.audio}`);
@@ -191,6 +199,15 @@ export function HalyardGame() {
             <section className="panel" aria-labelledby="title">
               <h1 id="title">Halyard</h1>
               <p className="lede">Fly the lane. Outlast the waves.</p>
+              {qm?.kind === "sky" && <p className="sky">{qm.line}</p>}
+              {qm?.kind === "sky" && qm.source && (
+                <p className="best">
+                  <a href={qm.source} target="_blank" rel="noreferrer">
+                    {sourceHost(qm.source)}
+                  </a>
+                </p>
+              )}
+              {qmError && <p className="best">{qmError}</p>}
               {showRecords ? (
                 <>
                   <Board rows={hud.scores} />
@@ -210,12 +227,21 @@ export function HalyardGame() {
                     <button type="button" className="btn btn-ghost" onClick={() => setShowRecords(true)}>
                       Records
                     </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      disabled={qmBusy}
+                      onClick={() => void speak({ kind: "sky" })}
+                    >
+                      {qmBusy ? "Scanning" : "Scan the sky"}
+                    </button>
                   </div>
                   <ul className="help">
                     <li className="fine-only">WASD or arrows fly. The pointer aims. Space or click fires.</li>
                     <li className="fine-only">Hold the pointer to glide toward it.</li>
                     <li>Stick and fire on touch. Spread, shield, and speed drop from wrecks.</li>
                     <li>Esc pauses. The quartermaster speaks when you launch.</li>
+                    <li>Scan the sky and Grok checks what is actually up there.</li>
                   </ul>
                   {hud.best > 0 && <p className="best">Best {fmt(hud.best)}</p>}
                   <p className="best">Kept on this device.</p>

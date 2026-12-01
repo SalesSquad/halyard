@@ -7,4 +7,5 @@ A top-down space shooter. Fly the lane, outlast the waves, and keep the record o
 - Waves send scouts, then raiders and heavy gunships. Wrecks can drop **Spread**, **Shield**, or **Speed**.
 - Three lives. Esc pauses. A strong run can leave a call sign on the local board.
 - Press Start and Grok, as the ship's quartermaster, names the lane out loud. After a run, **Hear the log** speaks the aftermath.
+- **Scan the sky** asks Grok to search the live web for one real space event from the last week, then reads it.
 

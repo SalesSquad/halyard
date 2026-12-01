@@ -259,6 +259,13 @@
   font-size: 1rem;
 }
 
+.sky {
+  margin: 16px 0 0;
+  color: var(--color-fg);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
 .stack {
   display: flex;
   flex-direction: column;
@@ -329,6 +336,12 @@
   color: var(--color-faint);
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
+}
+
+.best a {
+  color: var(--color-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .board {
