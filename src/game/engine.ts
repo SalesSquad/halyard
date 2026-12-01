@@ -423,7 +423,7 @@ export class Game {
     for (const e of this.enemies) e.on = false;
     for (const p of this.pickups) p.on = false;
     for (const f of this.floaters) f.on = false;
-    this.openWave();
+    this.openWave(2.4);
   }
 
   private placePlayer(center: boolean) {
@@ -435,9 +435,9 @@ export class Game {
     this.aimY = y - 80;
   }
 
-  private openWave() {
+  private openWave(grace = 0.55) {
     this.toSpawn = Math.min(24, 5 + this.wave * 2);
-    this.spawnT = 0.35;
+    this.spawnT = grace;
   }
 
   private emit() {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Volume2, VolumeX } from "lucide-react";
 import { EMPTY_HUD, Game, type Hud } from "@/game/engine";
+import { askQuartermaster, type QuartermasterAsk } from "@/game/quartermaster";
 import type { ScoreRow } from "@/game/scores";
 
 function fmt(n: number) {
@@ -31,7 +32,63 @@ export function HalyardGame() {
   const [showRecords, setShowRecords] = useState(false);
   const [stick, setStick] = useState({ x: 0, y: 0 });
   const [firing, setFiring] = useState(false);
+  const [qm, setQm] = useState<{ kind: "brief" | "log"; line: string } | null>(null);
+  const [qmBusy, setQmBusy] = useState(false);
+  const [qmError, setQmError] = useState<string | null>(null);
   const origin = useRef<{ x: number; y: number } | null>(null);
+  const voice = useRef<HTMLAudioElement | null>(null);
+  const mutedRef = useRef(false);
+  const askToken = useRef(0);
+  mutedRef.current = hud.muted;
+
+  function stopVoice() {
+    voice.current?.pause();
+    voice.current = null;
+  }
+
+  async function speak(ask: QuartermasterAsk) {
+    const token = ++askToken.current;
+    setQmBusy(true);
+    setQmError(null);
+    try {
+      const reply = await askQuartermaster({ data: ask });
+      if (token !== askToken.current) return;
+      if (!reply.ok) {
+        setQmError(reply.error);
+        return;
+      }
+      setQm({ kind: ask.kind, line: reply.line });
+      stopVoice();
+      if (reply.audio && !mutedRef.current) {
+        const audio = new Audio(`data:audio/mpeg;base64,${reply.audio}`);
+        audio.volume = 0.85;
+        voice.current = audio;
+        void audio.play().catch(() => undefined);
+      }
+    } catch {
+      if (token === askToken.current) setQmError("The quartermaster is quiet.");
+    } finally {
+      if (token === askToken.current) setQmBusy(false);
+    }
+  }
+
+  function launch(mode: "start" | "restart") {
+    stopVoice();
+    setQm(null);
+    setQmError(null);
+    if (mode === "restart") gameRef.current?.restart();
+    else gameRef.current?.start();
+    void speak({ kind: "brief" });
+  }
+
+  function toTitle() {
+    stopVoice();
+    askToken.current += 1;
+    setQm(null);
+    setQmError(null);
+    setQmBusy(false);
+    gameRef.current?.title();
+  }
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -39,6 +96,8 @@ export function HalyardGame() {
     const game = new Game(canvas, setHud);
     gameRef.current = game;
     return () => {
+      askToken.current += 1;
+      voice.current?.pause();
       game.destroy();
       gameRef.current = null;
     };
@@ -120,6 +179,12 @@ export function HalyardGame() {
         )}
 
         {playing && hud.banner && <p className="banner">{hud.banner}</p>}
+        {playing && (qmBusy || qm?.kind === "brief" || qmError) && (
+          <p className="qm" aria-live="polite">
+            <span>Quartermaster</span>
+            {qm?.kind === "brief" ? qm.line : (qmError ?? "Opening the lane.")}
+          </p>
+        )}
 
         {hud.phase === "title" && (
           <div className="center-wrap">
@@ -139,7 +204,7 @@ export function HalyardGame() {
               ) : (
                 <>
                   <div className="stack">
-                    <button type="button" className="btn btn-primary" onClick={() => gameRef.current?.start()}>
+                    <button type="button" className="btn btn-primary" onClick={() => launch("start")}>
                       Start
                     </button>
                     <button type="button" className="btn btn-ghost" onClick={() => setShowRecords(true)}>
@@ -150,7 +215,7 @@ export function HalyardGame() {
                     <li className="fine-only">WASD or arrows fly. The pointer aims. Space or click fires.</li>
                     <li className="fine-only">Hold the pointer to glide toward it.</li>
                     <li>Stick and fire on touch. Spread, shield, and speed drop from wrecks.</li>
-                    <li>Esc pauses.</li>
+                    <li>Esc pauses. The quartermaster speaks when you launch.</li>
                   </ul>
                   {hud.best > 0 && <p className="best">Best {fmt(hud.best)}</p>}
                   <p className="best">Kept on this device.</p>
@@ -166,11 +231,12 @@ export function HalyardGame() {
             <section className="panel" aria-labelledby="paused-title">
               <h2 id="paused-title">Paused</h2>
               <p className="lede">Wave {hud.wave}</p>
+              {qm?.kind === "brief" && <p className="lede">{qm.line}</p>}
               <div className="stack">
                 <button type="button" className="btn btn-primary" onClick={() => gameRef.current?.togglePause()}>
                   Resume
                 </button>
-                <button type="button" className="btn btn-ghost" onClick={() => gameRef.current?.restart()}>
+                <button type="button" className="btn btn-ghost" onClick={() => launch("restart")}>
                   Restart
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={() => gameRef.current?.toggleMute()} aria-pressed={hud.muted}>
@@ -224,12 +290,22 @@ export function HalyardGame() {
                 </form>
               )}
               {hud.saved && <p className="lede">Logged.</p>}
+              {qm && <p className="lede">{qm.line}</p>}
+              {qmError && <p className="best">{qmError}</p>}
               <Board rows={hud.scores} />
               <div className="stack">
-                <button type="button" className="btn btn-primary" onClick={() => gameRef.current?.restart()}>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={qmBusy}
+                  onClick={() => void speak({ kind: "log", score: hud.score, wave: hud.wave })}
+                >
+                  {qmBusy ? "Listening" : "Hear the log"}
+                </button>
+                <button type="button" className="btn btn-primary" onClick={() => launch("restart")}>
                   Again
                 </button>
-                <button type="button" className="btn btn-ghost" onClick={() => gameRef.current?.title()}>
+                <button type="button" className="btn btn-ghost" onClick={toTitle}>
                   Title
                 </button>
               </div>
