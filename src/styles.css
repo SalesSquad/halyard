@@ -517,3 +517,8 @@
     transition: none;
   }
 }
+
+/* Native progress semantics; keep the compact flight instrument readable on phones. */
+.wave-progress { margin: .35rem 0 .45rem; }
+.wave-progress progress { display: block; width: 7rem; max-width: 24vw; height: .32rem; margin-bottom: .2rem; accent-color: #9af4ff; }
+.wave-progress .meta { margin: 0; }

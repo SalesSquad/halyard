@@ -148,6 +148,7 @@ export function HalyardGame() {
 
   const playing = hud.phase === "playing";
   const spread = hud.multi > 0 ? `Spread ${Math.ceil(hud.multi)}s` : "";
+  const wave = hud.waveProgress;
 
   return (
     <div className="game-root">
@@ -163,6 +164,14 @@ export function HalyardGame() {
                 Wave {hud.wave}
                 {hud.combo > 1 ? ` · ×${hud.combo}` : ""}
               </p>
+              <div className="wave-progress">
+                <progress aria-label={`Wave ${hud.wave} cleared`} max={wave.total} value={wave.cleared} />
+                <p className="meta">
+                  {wave.seconds > 0
+                    ? `Next wave in ${wave.seconds}s`
+                    : `${wave.remaining} ${wave.remaining === 1 ? "hostile" : "hostiles"} left`}
+                </p>
+              </div>
               <div className="pips" aria-label={`${hud.lives} lives`}>
                 {[0, 1, 2].map((i) => (
                   <span key={i} className={i < hud.lives ? "pip" : "pip off"} />

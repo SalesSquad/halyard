@@ -54,6 +54,11 @@ try {
     await page.goto(origin);
     await page.getByRole("button",{name:"Start",exact:true}).click();
     await page.getByRole("button",{name:"Pause",exact:true}).waitFor();
+    const opening = page.getByRole("progressbar", { name: "Wave 1 cleared" });
+    if (await opening.getAttribute("max") !== "7" || await opening.getAttribute("value") !== "0") {
+      throw new Error("Opening wave gauge must start at zero of seven, even before the first arrival.");
+    }
+    await page.getByText("7 hostiles left", { exact: true }).waitFor();
     await page.keyboard.press("Escape");
     await page.getByRole("heading",{name:"Paused",exact:true}).waitFor();
     await page.getByRole("button",{name:"Restart",exact:true}).click();

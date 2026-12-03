@@ -1,3 +1,4 @@
+import { waveProgress } from "./wave-progress.mjs";
 import { AudioBus } from "./audio";
 import { callSign, loadScores, qualifies, saveScore, type ScoreRow } from "./scores";
 
@@ -8,6 +9,7 @@ export type Hud = {
   score: number;
   best: number;
   wave: number;
+  waveProgress: ReturnType<typeof waveProgress>;
   lives: number;
   shield: number;
   multi: number;
@@ -26,6 +28,7 @@ export const EMPTY_HUD: Hud = {
   score: 0,
   best: 0,
   wave: 1,
+  waveProgress: waveProgress(7, 7, [], 0),
   lives: 3,
   shield: 0,
   multi: 0,
@@ -153,6 +156,7 @@ export class Game {
   private banner = "";
   private bannerT = 0;
   private toSpawn = 0;
+  private waveSize = 7;
   private spawnT = 0;
   private clearDelay = 0;
   private shake = 0;
@@ -436,7 +440,8 @@ export class Game {
   }
 
   private openWave(grace = 0.55) {
-    this.toSpawn = Math.min(24, 5 + this.wave * 2);
+    this.waveSize = Math.min(24, 5 + this.wave * 2);
+    this.toSpawn = this.waveSize;
     this.spawnT = grace;
   }
 
@@ -447,6 +452,7 @@ export class Game {
       score: this.score,
       best,
       wave: this.wave,
+      waveProgress: waveProgress(this.waveSize, this.toSpawn, this.enemies, this.clearDelay),
       lives: this.player.lives,
       shield: this.player.shield,
       multi: this.player.multiT,
