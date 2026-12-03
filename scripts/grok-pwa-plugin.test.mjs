@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import test from "node:test";
+import test, { after } from "node:test";
 import {
   appNameFromHost,
-  createHeadInjector,
+  createHeadInjector as createActualHeadInjector,
   grokXCreatorHeadTags,
-  injectGrokPwaHead,
+  injectGrokPwaHead as injectActualGrokPwaHead,
   isDocumentPath,
   isInstallQuery,
   publicAppHost,
@@ -20,6 +20,24 @@ import {
 import { renderInstallPage } from "./grok-pwa-plugin.mjs";
 
 const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+// Fallback cases must not inherit Halyard’s actual artwork or share title.
+const EMPTY_SITE_ROOT = mkdtempSync(join(tmpdir(), "halyard-empty-site-"));
+after(() => rmSync(EMPTY_SITE_ROOT, { force: true, recursive: true }));
+const injectGrokPwaHead = (html, ctx) =>
+  injectActualGrokPwaHead(html, { cwd: EMPTY_SITE_ROOT, ...ctx });
+const createHeadInjector = (ctx) =>
+  createActualHeadInjector({ cwd: EMPTY_SITE_ROOT, ...ctx });
+
+test("uses the checked-in Halyard share title and card when given the app root", () => {
+  const out = injectActualGrokPwaHead("<html><head><title>Fallback</title></head></html>", {
+    cwd: TEMPLATE_ROOT,
+    host: "halyard.grok.me",
+  });
+  assert.match(out, /property="og:title" content="Halyard"/);
+  assert.match(out, /property="og:image" content="https:\/\/halyard\.grok\.me\/og\.jpg"/);
+  assert.doesNotMatch(out, /og\.grok\.me\/v1/);
+});
 
 test("injects before </head>", () => {
   const out = injectGrokPwaHead("<html><head><title>x</title></head><body></body></html>");

@@ -517,3 +517,13 @@
     transition: none;
   }
 }
+
+/* Native progress semantics; keep the compact flight instrument readable on phones. */
+.wave-progress { margin: .35rem 0 .45rem; }
+.wave-progress progress { display: block; width: 7rem; max-width: 24vw; height: .32rem; margin-bottom: .2rem; accent-color: #9af4ff; }
+.wave-progress .meta { margin: 0; }
+
+.flight-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; margin: .7rem 0 1rem; text-align: left; }
+.flight-summary > div { padding: .5rem; border: 1px solid currentColor; border-radius: .45rem; }
+.flight-summary dt { font-size: .75rem; line-height: 1.15; }
+.flight-summary dd { margin: .2rem 0 0; font-variant-numeric: tabular-nums; font-weight: 700; }

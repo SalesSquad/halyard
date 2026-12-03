@@ -1,3 +1,5 @@
+import { summarizeFlight } from "./flight-summary.mjs";
+import { waveProgress } from "./wave-progress.mjs";
 import { AudioBus } from "./audio";
 import { callSign, loadScores, qualifies, saveScore, type ScoreRow } from "./scores";
 
@@ -8,6 +10,8 @@ export type Hud = {
   score: number;
   best: number;
   wave: number;
+  waveProgress: ReturnType<typeof waveProgress>;
+  flight: ReturnType<typeof summarizeFlight>;
   lives: number;
   shield: number;
   multi: number;
@@ -26,6 +30,8 @@ export const EMPTY_HUD: Hud = {
   score: 0,
   best: 0,
   wave: 1,
+  waveProgress: waveProgress(7, 7, [], 0),
+  flight: summarizeFlight(0, 0),
   lives: 3,
   shield: 0,
   multi: 0,
@@ -143,6 +149,8 @@ export class Game {
   private h = 600;
   private u = 1;
   private time = 0;
+  private flightTicks = 0;
+  private wavesCleared = 0;
   private reduced = false;
 
   private phase: Phase = "title";
@@ -153,6 +161,7 @@ export class Game {
   private banner = "";
   private bannerT = 0;
   private toSpawn = 0;
+  private waveSize = 7;
   private spawnT = 0;
   private clearDelay = 0;
   private shake = 0;
@@ -394,6 +403,8 @@ export class Game {
   }
 
   private resetRun() {
+    this.flightTicks = 0;
+    this.wavesCleared = 0;
     this.score = 0;
     this.wave = 1;
     this.combo = 1;
@@ -436,7 +447,8 @@ export class Game {
   }
 
   private openWave(grace = 0.55) {
-    this.toSpawn = Math.min(24, 5 + this.wave * 2);
+    this.waveSize = Math.min(24, 5 + this.wave * 2);
+    this.toSpawn = this.waveSize;
     this.spawnT = grace;
   }
 
@@ -447,6 +459,8 @@ export class Game {
       score: this.score,
       best,
       wave: this.wave,
+      waveProgress: waveProgress(this.waveSize, this.toSpawn, this.enemies, this.clearDelay),
+      flight: summarizeFlight(this.flightTicks * STEP, this.wavesCleared),
       lives: this.player.lives,
       shield: this.player.shield,
       multi: this.player.multiT,
@@ -605,6 +619,7 @@ export class Game {
   }
 
   private step(dt: number) {
+    if (this.phase === "playing") this.flightTicks += 1;
     this.time += dt;
     if (this.hitStop > 0) {
       this.hitStop -= dt;
@@ -941,6 +956,7 @@ export class Game {
     }
     if (alive === 0) {
       this.clearDelay = 1.45;
+      if (this.phase === "playing") this.wavesCleared += 1;
       this.banner = "Lane clear";
       this.bannerT = 1.45;
       this.score += 140 * this.wave;

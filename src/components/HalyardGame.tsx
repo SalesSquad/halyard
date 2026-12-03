@@ -148,6 +148,7 @@ export function HalyardGame() {
 
   const playing = hud.phase === "playing";
   const spread = hud.multi > 0 ? `Spread ${Math.ceil(hud.multi)}s` : "";
+  const wave = hud.waveProgress;
 
   return (
     <div className="game-root">
@@ -163,6 +164,14 @@ export function HalyardGame() {
                 Wave {hud.wave}
                 {hud.combo > 1 ? ` · ×${hud.combo}` : ""}
               </p>
+              <div className="wave-progress">
+                <progress aria-label={`Wave ${hud.wave} cleared`} max={wave.total} value={wave.cleared} />
+                <p className="meta">
+                  {wave.seconds > 0
+                    ? `Next wave in ${wave.seconds}s`
+                    : `${wave.remaining} ${wave.remaining === 1 ? "hostile" : "hostiles"} left`}
+                </p>
+              </div>
               <div className="pips" aria-label={`${hud.lives} lives`}>
                 {[0, 1, 2].map((i) => (
                   <span key={i} className={i < hud.lives ? "pip" : "pip off"} />
@@ -295,7 +304,16 @@ export function HalyardGame() {
             <section className="panel" aria-labelledby="over-title">
               <h2 id="over-title">Lane closed</h2>
               <p className="score-xl">{fmt(hud.score)}</p>
-              <p className="lede">Wave {hud.wave}</p>
+              <dl className="flight-summary" aria-label="Flight summary">
+                <div><dt>Flight time</dt><dd>{hud.flight.timeLabel}</dd></div>
+                <div><dt>Waves cleared</dt><dd>{hud.flight.wavesCleared}</dd></div>
+                <div><dt>Final wave</dt><dd>{hud.wave}</dd></div>
+              </dl>
+              <div className="stack">
+                <button type="button" className="btn btn-primary" onClick={() => launch("restart")}>
+                  Again
+                </button>
+              </div>
               {hud.qualifies && !hud.saved && (
                 <form
                   className="stack"
@@ -333,9 +351,6 @@ export function HalyardGame() {
                   onClick={() => void speak({ kind: "log", score: hud.score, wave: hud.wave })}
                 >
                   {qmBusy ? "Listening" : "Hear the log"}
-                </button>
-                <button type="button" className="btn btn-primary" onClick={() => launch("restart")}>
-                  Again
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={toTitle}>
                   Title
