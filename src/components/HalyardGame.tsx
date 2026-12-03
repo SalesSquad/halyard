@@ -304,7 +304,16 @@ export function HalyardGame() {
             <section className="panel" aria-labelledby="over-title">
               <h2 id="over-title">Lane closed</h2>
               <p className="score-xl">{fmt(hud.score)}</p>
-              <p className="lede">Wave {hud.wave}</p>
+              <dl className="flight-summary" aria-label="Flight summary">
+                <div><dt>Flight time</dt><dd>{hud.flight.timeLabel}</dd></div>
+                <div><dt>Waves cleared</dt><dd>{hud.flight.wavesCleared}</dd></div>
+                <div><dt>Final wave</dt><dd>{hud.wave}</dd></div>
+              </dl>
+              <div className="stack">
+                <button type="button" className="btn btn-primary" onClick={() => launch("restart")}>
+                  Again
+                </button>
+              </div>
               {hud.qualifies && !hud.saved && (
                 <form
                   className="stack"
@@ -342,9 +351,6 @@ export function HalyardGame() {
                   onClick={() => void speak({ kind: "log", score: hud.score, wave: hud.wave })}
                 >
                   {qmBusy ? "Listening" : "Hear the log"}
-                </button>
-                <button type="button" className="btn btn-primary" onClick={() => launch("restart")}>
-                  Again
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={toTitle}>
                   Title
