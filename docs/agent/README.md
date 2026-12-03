@@ -37,3 +37,5 @@ Check prior issues, pull requests, source material and verified results before r
 - Exercise keyboard and touch, waves, upgrades, reload and denied/partial telemetry in a browser.
 
 Historical source or mock responses do not prove provider or telemetry uptime. Use synthetic fixtures for routine checks.
+
+For share-card changes, use the [tracked brand handoff](../brand-asset-handoff.md). The repo tests use isolated site and app-env fixtures rather than generated workspace files.
