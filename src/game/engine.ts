@@ -398,6 +398,7 @@ export class Game {
   private setPhase(phase: Phase) {
     this.phase = phase;
     if (phase !== "playing") {
+      this.keys.clear();
       this.stickX = 0;
       this.stickY = 0;
       this.fireButton = false;
@@ -406,6 +407,7 @@ export class Game {
   }
 
   private resetRun() {
+    this.keys.clear();
     this.flightTicks = 0;
     this.wavesCleared = 0;
     this.score = 0;
@@ -534,19 +536,29 @@ export class Game {
   }
 
   private keyDown(e: KeyboardEvent) {
-    if (this.typing(e)) return;
+    if (e.defaultPrevented || this.typing(e)) return;
+    const activate = e.code === "Enter" || e.code === "Space";
+    // Let focused menu controls receive their normal keyboard click.
+    if (activate && e.target instanceof Element && e.target.closest("button, a[href], summary")) {
+      return;
+    }
+    if (e.code === "Escape" || e.code === "KeyP") {
+      if (!e.repeat && (this.phase === "playing" || this.phase === "paused")) {
+        this.togglePause();
+      }
+      return;
+    }
+    if (this.phase === "title" && activate) {
+      e.preventDefault();
+      if (!e.repeat) this.start();
+      return;
+    }
+    if (this.phase !== "playing") return;
     if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
       e.preventDefault();
     }
-    this.keys.add(e.code);
-    if (e.repeat) return;
-    if (e.code === "Escape" || e.code === "KeyP") {
-      if (this.phase === "playing" || this.phase === "paused") this.togglePause();
-      return;
-    }
-    if ((e.code === "Enter" || e.code === "Space") && this.phase === "title") {
-      this.start();
-    }
+    // A held key must not re-arm itself via auto-repeat after pause or blur.
+    if (!e.repeat) this.keys.add(e.code);
   }
 
   private keyUp(e: KeyboardEvent) {
