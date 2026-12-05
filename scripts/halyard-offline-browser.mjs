@@ -77,6 +77,40 @@ try {
     assert.equal(posts,1);
     assert.equal(await page.getByText("The quartermaster is quiet.",{exact:true}).count(),0);
     console.log("PASS Halyard: start/restart/pause without POST; one explicit briefing then launch ignores late failure");
+  await page.clock.install();
+  await page.reload();
+  await page.waitForFunction(() => window.__controlsTest);
+  await page.getByRole("button", { name: "Records", exact: true }).press("Space");
+  await page.getByRole("button", { name: "Back", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Back", exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Start", exact: true }).press("Space");
+  const pause = page.getByRole("button", { name: "Pause", exact: true });
+  await pause.waitFor();
+  await pause.press("Space");
+  const resume = page.getByRole("button", { name: "Resume", exact: true });
+  await resume.waitFor();
+  await page.keyboard.down("ArrowRight");
+  await resume.press("Space");
+  try {
+    await pause.waitFor();
+    await page.keyboard.down("ArrowRight"); // repeats the still-held key
+    await page.clock.runFor(250);
+    assert.ok(
+      await page.evaluate(() => window.__controlsTest.getSpeed()) < 1,
+      "A movement key first pressed in the pause menu must not steer on resume",
+    );
+    await page.keyboard.up("ArrowRight");
+    await page.keyboard.down("ArrowRight");
+    await page.clock.runFor(250);
+    assert.ok(
+      await page.evaluate(() => window.__controlsTest.getSpeed()) > 10,
+      "A new movement key in active flight must still steer",
+    );
+  } finally {
+    await page.keyboard.up("ArrowRight");
+  }
+  assert.equal(posts, 1, "Keyboard menu navigation and resume never submit a POST");
+  console.log("PASS Halyard: keyboard Records, Back, Start, Pause and Resume; fresh movement only");
   assert.deepEqual(errors,[]);
   assert.deepEqual(unexpected,[]);
 } finally{
