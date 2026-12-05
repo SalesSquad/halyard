@@ -167,6 +167,7 @@ export class Game {
   private shake = 0;
   private hitStop = 0;
   private qualifiesNow = false;
+  private finishedAt = 0;
   private saved = false;
   private scores: ScoreRow[] = [];
   private best = 0;
@@ -374,11 +375,13 @@ export class Game {
       name: callSign(name),
       score: this.score,
       wave: this.wave,
-      at: Date.now(),
+      at: this.finishedAt,
     };
-    this.scores = saveScore(row);
-    this.best = Math.max(this.best, this.score);
-    this.saved = true;
+    const result = saveScore(row);
+    this.scores = result.rows;
+    this.qualifiesNow = result.accepted;
+    if (result.accepted) this.best = Math.max(this.best, this.score);
+    this.saved = result.accepted;
     this.emit();
   }
 
@@ -416,6 +419,7 @@ export class Game {
     this.shake = 0;
     this.saved = false;
     this.qualifiesNow = false;
+    this.finishedAt = 0;
     this.pending = "";
     this.player.lives = 3;
     this.player.shield = 0;
@@ -1061,7 +1065,8 @@ export class Game {
       p.alive = false;
       p.lives = 0;
       this.phase = "over";
-      this.qualifiesNow = qualifies(this.score, this.scores);
+      this.finishedAt = Date.now();
+      this.qualifiesNow = qualifies(this.score, this.scores, this.wave, this.finishedAt);
       this.banner = "";
       this.bannerT = 0;
       this.audio.explode();
