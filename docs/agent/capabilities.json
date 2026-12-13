@@ -1,0 +1,38 @@
+{
+  "schema": "agents.capabilities/v1",
+  "capabilities": [
+    {
+      "id": "halyard.flight-summary",
+      "summary": "Calculate the local arcade debrief from active flight state.",
+      "module": "src/game/flight-summary.mjs",
+      "operation": "Run the existing local flight-summary tests.",
+      "evidence": [
+        "scripts/flight-summary.test.mjs"
+      ],
+      "accepts": [],
+      "produces": []
+    },
+    {
+      "id": "halyard.wave-progress",
+      "summary": "Describe wave duration and remaining activity.",
+      "module": "src/game/wave-progress.mjs",
+      "operation": "Run the existing local wave-progress tests.",
+      "evidence": [
+        "scripts/wave-progress.test.mjs"
+      ],
+      "accepts": [],
+      "produces": []
+    },
+    {
+      "id": "halyard.score-ranking",
+      "summary": "Rank and persist a local device score board.",
+      "module": "src/game/scores.ts",
+      "operation": "Run the existing synthetic storage tests.",
+      "evidence": [
+        "scripts/halyard-score-ranking.test.mjs"
+      ],
+      "accepts": [],
+      "produces": []
+    }
+  ]
+}
