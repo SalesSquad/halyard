@@ -5,7 +5,7 @@
       "id": "halyard.flight-summary",
       "summary": "Calculate the local arcade debrief from active flight state.",
       "module": "src/game/flight-summary.mjs",
-      "operation": "Run the existing local flight-summary tests.",
+      "operation": "Run the existing local flight-summary tests. Command: node --experimental-strip-types --test scripts/flight-summary.test.mjs.",
       "evidence": [
         "scripts/flight-summary.test.mjs"
       ],
@@ -16,7 +16,7 @@
       "id": "halyard.wave-progress",
       "summary": "Describe wave duration and remaining activity.",
       "module": "src/game/wave-progress.mjs",
-      "operation": "Run the existing local wave-progress tests.",
+      "operation": "Run the existing local wave-progress tests. Command: node --experimental-strip-types --test scripts/wave-progress.test.mjs.",
       "evidence": [
         "scripts/wave-progress.test.mjs"
       ],
@@ -27,7 +27,7 @@
       "id": "halyard.score-ranking",
       "summary": "Rank and persist a local device score board.",
       "module": "src/game/scores.ts",
-      "operation": "Run the existing synthetic storage tests.",
+      "operation": "Run the existing synthetic storage tests. Command: node --experimental-strip-types --test scripts/halyard-score-ranking.test.mjs.",
       "evidence": [
         "scripts/halyard-score-ranking.test.mjs"
       ],
