@@ -13,7 +13,8 @@ Node 26, from the repository root:
 npm ci && npm run typecheck && npm test
 ```
 
-`npm test` needs no network or keys. `npm run lint` and `npm run build` are separate. The browser run is
+`npm test` needs no network or keys. `npm run lint` is not clean (7 errors), so do not read them as
+your own regression; `npm run build` is separate. The browser run is
 `node scripts/halyard-offline-browser.mjs` and needs Chromium (`HALYARD_CHROME` or Playwright's own).
 
 ## What breaks easily
